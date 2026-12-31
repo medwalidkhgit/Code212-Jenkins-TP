@@ -98,9 +98,58 @@ pipeline {
                 }
             }
         }
-        stage('Livraison témoin') {
+        stage('Archivage du JAR') {
+            steps {
+                sh 'sha256sum target/reservations-1.0.0.jar | tee reservations.sha256'
+                archiveArtifacts artifacts: 'target/reservations-1.0.0.jar,reservations.sha256', fingerprint: true
+                stash name: 'livrable', includes: 'target/reservations-1.0.0.jar,reservations.sha256'
+            }
+        }
+        stage('Approbation') {
+            when { beforeInput true; branch 'main' }
+            options { timeout(time: 5, unit: 'MINUTES') }
+            input {
+                id 'Promouvoir'
+                message 'Valider le JAR archivé pour le test local ?'
+                ok 'Valider'
+            }
+            steps { echo 'Approbation reçue' }
+        }
+        stage('Validation locale') {
             when { branch 'main' }
-            steps { echo 'Livraison autorisée après validation SonarQube' }
+            steps {
+                ws("${env.WORKSPACE}-validation") {
+                    deleteDir()
+                    unstash 'livrable'
+                    sh '''
+                        set -eu
+                        sha256sum -c reservations.sha256
+                        port=18112
+                        url=http://127.0.0.1:$port/health
+                        if curl -s --max-time 1 "$url" >/dev/null; then exit 1; fi
+                        java -jar target/reservations-1.0.0.jar "$port" > service.log 2>&1 &
+                        pid=$!
+                        cleanup() {
+                            kill "$pid" 2>/dev/null || true
+                            wait "$pid" || true
+                            cat service.log
+                            echo "Processus $pid arrêté"
+                        }
+                        trap cleanup EXIT
+                        trap 'exit 1' HUP INT TERM
+                        for i in $(seq 1 15); do
+                            kill -0 "$pid"
+                            status=$(curl -s --max-time 2 -o body -w '%{http_code}' "$url" || true)
+                            if [ "$status" = 200 ] && [ "$(cat body)" = ok ]; then
+                                echo "GET /health HTTP $status : $(cat body)"
+                                exit 0
+                            fi
+                            sleep 1
+                        done
+                        exit 1
+                    '''
+                }
+            }
         }
     }
 }
