@@ -10,6 +10,19 @@ class ServiceReservationsTest {
     private final LocalDateTime debut = LocalDateTime.of(2026, 12, 15, 9, 0);
 
     @Test
+    void exclutLesAutresMateriels() {
+        var camera = service.reserver("CAM-01", "A", debut, debut.plusHours(1));
+        service.reserver("VR-01", "B", debut, debut.plusHours(1));
+        assertEquals(java.util.List.of(camera), service.pourMateriel("CAM-01"));
+    }
+
+    @Test
+    void materielSansReservationRetourneUneListeVide() {
+        service.reserver("CAM-01", "A", debut, debut.plusHours(1));
+        assertTrue(service.pourMateriel("VR-01").isEmpty());
+    }
+
+    @Test
     void reservationValideApparaitDansLaListe() {
         var reservation = service.reserver("CAM-01", "Equipe A", debut, debut.plusHours(1));
         assertEquals(1, service.lister().size());
