@@ -49,7 +49,8 @@ pipeline {
             post {
                 success {
                     archiveArtifacts artifacts: 'target/site/jacoco/**,target/surefire-reports/TEST-*.xml'
-                    recordCoverage tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']]
+                    recordCoverage tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
+                        qualityGates: [[threshold: 65.0, metric: 'LINE', baseline: 'PROJECT', criticality: 'FAILURE']]
                 }
                 always {
                     junit 'target/surefire-reports/TEST-*.xml'
@@ -80,6 +81,7 @@ pipeline {
             }
         }
         stage('Compatibilité des JDK') {
+            when { expression { env.BRANCH_NAME != null } }
             steps {
                 stash name: 'sources', includes: 'pom.xml,src/**'
                 script {
