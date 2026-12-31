@@ -1,6 +1,7 @@
 package ma.uca.code212;
 
 import java.time.Duration;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,13 +14,15 @@ public record BilanReservations(long minutes, int equipes, Map<String, Long> par
     }
 
     public static BilanReservations calculer(List<Reservation> reservations) {
+        var zone = ZoneId.of("Africa/Casablanca");
         var durees = new HashMap<String, Long>();
         var demandeurs = new java.util.HashSet<String>();
         long total = 0;
         long maximum = -1;
         Reservation recordDuree = null;
         for (var reservation : reservations) {
-            long duree = Duration.between(reservation.debut(), reservation.fin()).toMinutes();
+            long duree = Duration.between(reservation.debut().atZone(zone),
+                    reservation.fin().atZone(zone)).toMinutes();
             total += duree;
             demandeurs.add(reservation.demandeur());
             durees.merge(reservation.materiel(), duree, Long::sum);
