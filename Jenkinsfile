@@ -17,6 +17,10 @@ pipeline {
                 sh 'mvn -B -ntp clean verify'
             }
             post {
+                success {
+                    archiveArtifacts artifacts: 'target/site/jacoco/**,target/surefire-reports/TEST-*.xml'
+                    recordCoverage tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']]
+                }
                 always {
                     junit 'target/surefire-reports/TEST-*.xml'
                 }
