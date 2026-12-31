@@ -14,7 +14,12 @@ pipeline {
 
         stage('Vérification Maven') {
             steps {
-                sh 'mvn -B clean verify'
+                sh 'mvn -B -ntp clean verify'
+            }
+            post {
+                always {
+                    junit 'target/surefire-reports/TEST-*.xml'
+                }
             }
         }
     }
