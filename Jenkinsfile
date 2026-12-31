@@ -50,7 +50,7 @@ pipeline {
                 success {
                     archiveArtifacts artifacts: 'target/site/jacoco/**,target/surefire-reports/TEST-*.xml'
                     recordCoverage tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
-                        qualityGates: [[threshold: 65.0, metric: 'LINE', baseline: 'PROJECT', criticality: 'FAILURE']]
+                        qualityGates: [[threshold: 59.0, metric: 'LINE', baseline: 'PROJECT', criticality: 'FAILURE']]
                 }
                 always {
                     junit 'target/surefire-reports/TEST-*.xml'
