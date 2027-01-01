@@ -23,6 +23,12 @@ class ServiceReservationsTest {
     }
 
     @Test
+    void creneauAdjacentAnterieurEstAutorise() {
+        service.reserver("CAM-01", "B", debut.plusHours(1), debut.plusHours(2));
+        assertDoesNotThrow(() -> service.reserver("CAM-01", "A", debut, debut.plusHours(1)));
+    }
+
+    @Test
     void reservationValideApparaitDansLaListe() {
         var reservation = service.reserver("CAM-01", "Equipe A", debut, debut.plusHours(1));
         assertEquals(1, service.lister().size());
